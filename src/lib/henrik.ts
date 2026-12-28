@@ -1,22 +1,92 @@
 import "server-only";
+import { RANKS } from "./ranks";
+import { isRegion } from "./constants";
 
-export const HENRIK_BASE = "https://api.henrikdev.xyz/valorant";
-export const henrikConfigured = () => !!process.env.HENRIK_API_KEY;
+const BASE = "https://api.henrikdev.xyz/valorant";
+export const henrikConfigured = () => !!process.env.HENRIK_API_KEY?.trim();
 
-async function henrik<T>(path: string): Promise<{ status: number; data: T | null; error?: string }> {
-  if (!henrikConfigured()) return { status: 0, data: null, error: "Rank lookup is not connected on this server yet." };
-  try {
-    const r = await fetch(HENRIK_BASE + path, { headers: { Authorization: process.env.HENRIK_API_KEY!, "User-Agent": "valo-instant-v2" }, next: { revalidate: 300 } });
-    const j = await r.json().catch(() => null);
-    if (!r.ok) return { status: r.status, data: null, error: j?.errors?.[0]?.message || `Lookup failed (${r.status})` };
-    return { status: r.status, data: j.data as T };
-  } catch (e) { return { status: 0, data: null, error: (e as Error).message }; }
+export class LookupError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
-export interface HenrikAccount { puuid: string; region: string; account_level: number; name: string; tag: string; card: { small: string; large: string; wide: string } }
-export interface HenrikMMR { currenttier: number; currenttierpatched: string; images: { small: string; large: string }; ranking_in_tier: number; mmr_change_to_last_game: number; elo: number }
-export interface HenrikLeaderboardRow { PlayerCardID: string; TitleID: string; IsBanned: boolean; IsAnonymized: boolean; puuid: string; gameName: string; tagLine: string; leaderboardRank: number; rankedRating: number; numberOfWins: number; competitiveTier: number }
+async function request<T>(path: string, missing: string): Promise<T> {
+  const key = process.env.HENRIK_API_KEY?.trim();
+  if (!key) throw new LookupError(503, "Live rank lookup is unavailable.");
+  const response = await fetch(BASE + path, {
+    headers: { Authorization: key, "User-Agent": "valo-instant-v2" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+    redirect: "error",
+  }).catch(() => {
+    throw new LookupError(502, "Could not reach HenrikDev. Try again later.");
+  });
+  const body = await response.json().catch(() => null);
+  const status = response.ok ? body?.status : response.status;
+  if (status === 404) throw new LookupError(404, missing);
+  if (status === 429) throw new LookupError(429, "Rank lookup limit reached. Try again in a minute.");
+  if (status !== 200 || !body?.data)
+    throw new LookupError(502, "Rank service unavailable. Your profile hasn't changed.");
+  return body.data;
+}
 
-export const getAccount = (name: string, tag: string) => henrik<HenrikAccount>(`/v1/account/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
-export const getMMR = (region: string, name: string, tag: string) => henrik<HenrikMMR>(`/v2/mmr/${region}/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
-export const getLeaderboard = (region: string, size = 50) => henrik<{ players: HenrikLeaderboardRow[] }>(`/v3/leaderboard/${region}/pc?size=${size}`);
+interface Account {
+  puuid: string;
+  region: string;
+  account_level: number;
+  name: string;
+  tag: string;
+  card?: { small?: string };
+}
+interface MmrV3 {
+  account: { puuid: string };
+  current: { tier: { id: number; name: string }; rr: number | null; elo: number | null };
+}
+
+export function parseRiotId(input: unknown) {
+  const { name, tag } = (input ?? {}) as Record<string, unknown>;
+  const gameName = typeof name === "string" ? name.trim() : "";
+  const tagLine = typeof tag === "string" ? tag.trim().replace(/^#/, "") : "";
+  if (!/^[\p{L}\p{M}\p{N} ]{3,16}$/u.test(gameName) || !/^[\p{L}\p{N}]{3,5}$/u.test(tagLine)) {
+    throw new LookupError(400, "Enter a game name (3–16 characters) and tag (3–5 letters or numbers).");
+  }
+  return { gameName, tagLine };
+}
+
+// The party finder is PC-only. Resolve the shard from the account, never from a client-supplied URL.
+export async function verifyRank({ gameName, tagLine }: ReturnType<typeof parseRiotId>) {
+  const id = encodeURIComponent(gameName) + "/" + encodeURIComponent(tagLine);
+  const account = await request<Account>("/v1/account/" + id, "Riot ID not found. Check the spelling.");
+  const region = typeof account.region === "string" ? account.region.toUpperCase() : "";
+  if (!isRegion(region) || !account.puuid || !account.name || !account.tag) {
+    throw new LookupError(502, "The account response was incomplete.");
+  }
+  const mmr = await request<MmrV3>(
+    `/v3/mmr/${region.toLowerCase()}/pc/${id}`,
+    "No PC rank data found for this account.",
+  );
+  const current = mmr.current;
+  const rank = RANKS.find((r) => r.tier === current?.tier?.id);
+  if (!rank || mmr.account?.puuid !== account.puuid) {
+    throw new LookupError(502, "Could not confirm the current PC rank. Try again later.");
+  }
+  return {
+    riotName: account.name,
+    riotTag: account.tag,
+    puuid: account.puuid,
+    region,
+    accountLevel: Number.isInteger(account.account_level) ? account.account_level : null,
+    playerCardUrl: account.card?.small ?? null,
+    rankTier: rank.tier,
+    rankName: rank.name,
+    rankIconUrl: rank.icon,
+    rr: Number.isFinite(current.rr) ? current.rr : null,
+    elo: Number.isFinite(current.elo) ? current.elo : null,
+    rankVerified: true,
+    rankCheckedAt: Date.now(),
+  };
+}

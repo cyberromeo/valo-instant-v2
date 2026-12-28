@@ -1,4 +1,5 @@
 import "server-only";
+import roster from "@/data/agents.json";
 import type {
   Agent, Buddy, Bundle, Ceremony, CompetitiveTierSet, ContentTier, Contract, Currency, GameEvent, GameMap, GameMode,
   LevelBorder, PlayerCard, PlayerTitle, Season, Skin, Tier, VersionInfo, Weapon,
@@ -33,12 +34,22 @@ export const SLOT_KEY: Record<string, string> = { Grenade: "C", Ability1: "Q", A
 export const SLOT_ORDER = ["Grenade", "Ability1", "Ability2", "Ultimate", "Passive"];
 
 export async function getAgents(): Promise<Agent[]> {
-  const d = await api<Agent[]>("/agents?isPlayableCharacter=true");
+  const d = await api<Agent[]>("/agents?isPlayableCharacter=true").catch(() => roster);
+  const local = new Map(roster.map(a => [a.uuid, a]));
   const seen = new Set<string>();
   return d
     .filter((a) => !seen.has(a.displayName) && seen.add(a.displayName))
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
-    .map((a) => ({ ...a, slug: slug(a.displayName), abilities: [...a.abilities].sort((x, y) => SLOT_ORDER.indexOf(x.slot) - SLOT_ORDER.indexOf(y.slot)) }));
+    .map((a) => {
+      const art = local.get(a.uuid);
+      const abilities = a.abilities.map(ab => ({
+        ...ab, displayIcon: art?.abilities.find(x => x.slot === ab.slot && x.displayName === ab.displayName)?.displayIcon ?? ab.displayIcon,
+      })).sort((x, y) => SLOT_ORDER.indexOf(x.slot) - SLOT_ORDER.indexOf(y.slot));
+      return { ...a, slug: slug(a.displayName), abilities,
+        displayIcon: art?.displayIcon ?? a.displayIcon, fullPortrait: art?.fullPortrait ?? a.fullPortrait,
+        bustPortrait: art?.bustPortrait ?? a.bustPortrait,
+        role: a.role && art ? { ...a.role, displayIcon: art.role.displayIcon } : a.role };
+    });
 }
 export async function getAgent(s: string) { return (await getAgents()).find((a) => a.slug === s) ?? null; }
 

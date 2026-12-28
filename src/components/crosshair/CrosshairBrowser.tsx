@@ -39,6 +39,7 @@ export function CrosshairBrowser({ items, families, swatches }: { items: XItem[]
 
   return (
     <>
+      <div className="card mb-5 px-4 pt-4">
       <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center">
         <label className="relative block md:max-w-sm md:flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
@@ -66,9 +67,10 @@ export function CrosshairBrowser({ items, families, swatches }: { items: XItem[]
           <button key={b.key} type="button" onClick={() => pickBg(b.key)} className={cn("chip", bg === b.key && "chip-on")} aria-pressed={bg === b.key}>{b.label}</button>
         ))}
       </div>
+      </div>
       <p className="mb-3 text-xs text-fg-3">{list.length === items.length ? `${items.length} crosshairs` : `${list.length} of ${items.length} crosshairs`} · tap one for a bigger preview</p>
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {list.slice(0, shown).map((x) => {
           const c = parsed.get(x.id);
           return (
@@ -82,7 +84,7 @@ export function CrosshairBrowser({ items, families, swatches }: { items: XItem[]
                   <p className="mt-0.5 break-words text-xs text-fg-3">{subtitle(x)}</p>
                 </div>
               </Link>
-              <button type="button" onClick={() => copy(x)} className="mx-3 mb-3 mt-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-ink-3 py-2 text-xs font-semibold text-fg hover:border-val hover:text-val active:scale-[.98]" aria-label={`Copy ${x.name}'s crosshair code`}>
+              <button type="button" onClick={() => copy(x)} className="mx-3 mb-3 mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-ink-3 py-2.5 text-xs font-extrabold text-fg hover:border-val hover:text-val active:scale-[.98]" aria-label={`Copy ${x.name}'s crosshair code`}>
                 <Copy size={14} /> Copy code
               </button>
             </li>

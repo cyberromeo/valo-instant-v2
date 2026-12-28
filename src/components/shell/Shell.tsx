@@ -1,64 +1,107 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Crosshair, Home, Radio, User, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { createContext, useEffect, useState } from "react";
+import { BookOpen, Crosshair, Radio, UserRound, UsersRound, Newspaper } from "lucide-react";
 import { SearchButton } from "@/components/wiki/SearchOverlay";
 import { useAuth } from "@/contexts/AuthContext";
+import { accents, themeStyle } from "@/lib/agent-theme";
 
-const TABS = [
-  { href: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
-  { href: "/party", label: "Party", icon: Users, match: (p: string) => p.startsWith("/party") },
-  { href: "/wiki", label: "Wiki", icon: BookOpen, match: (p: string) => p.startsWith("/wiki") },
-  { href: "/crosshairs", label: "Crosshairs", icon: Crosshair, match: (p: string) => p.startsWith("/crosshairs") },
-  { href: "/status", label: "Live", icon: Radio, match: (p: string) => p.startsWith("/status") || p.startsWith("/news") },
-  { href: "/profile", label: "Profile", icon: User, match: (p: string) => p.startsWith("/profile") },
+export const ThemeContext = createContext<{ agent: string; choose: (slug: string) => void }>({
+  agent: "clove",
+  choose: () => {},
+});
+const tabs = [
+  { href: "/", label: "Party Finder", icon: UsersRound },
+  { href: "/wiki", label: "Wiki", icon: BookOpen },
+  { href: "/crosshairs", label: "Crosshairs", icon: Crosshair },
+  { href: "/news", label: "News", icon: Newspaper },
+  { href: "/status", label: "Status", icon: Radio },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { user, profile } = useAuth();
+  const [agent, setAgent] = useState("clove");
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("agent-theme");
+      if (stored && Object.hasOwn(accents, stored)) setAgent(stored);
+    } catch {}
+  }, []);
+  const choose = (slug: string) => {
+    setAgent(slug);
+    try {
+      localStorage.setItem("agent-theme", slug);
+    } catch {}
+  };
+  const party = path === "/" || path === "/party";
+  const theme = path.startsWith("/wiki/agents/") ? path.split("/")[3] : agent;
+  const nav = tabs.map(({ href, label, icon: Icon }) => (
+    <Link
+      key={href}
+      href={href}
+      aria-current={
+        (href === "/" ? party || path.startsWith("/party/") : path.startsWith(href)) ? "page" : undefined
+      }
+    >
+      <Icon size={17} strokeWidth={2.5} />
+      {label}
+    </Link>
+  ));
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col">
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/80 backdrop-blur-md" style={{ paddingTop: "var(--sat)" }}>
-        <div className="flex h-14 items-center gap-3 px-4">
-          <Link href="/" className="flex items-center gap-2 font-display text-xl uppercase tracking-tight">
-            <span className="grid h-7 w-7 place-items-center rounded-md bg-val text-white slant text-sm">V</span>
-            <span>Valo <span className="text-val">Instant</span></span>
-          </Link>
-          <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Primary">
-            {TABS.map((t) => (
-              <Link key={t.href} href={t.href} className={cn("rounded-lg px-3 py-1.5 text-sm font-semibold text-fg-2 hover:text-fg", t.match(path) && "bg-ink-3 text-fg")}>{t.label}</Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <SearchButton />
-            <Link href="/profile" className="hidden items-center gap-2 rounded-full border border-line bg-ink-3 py-1 pl-1 pr-3 text-xs font-semibold md:flex">
-              {profile?.playerCardUrl || user?.photoURL ? <img src={profile?.playerCardUrl || user?.photoURL || ""} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="grid h-6 w-6 place-items-center rounded-full bg-val/20 text-val">●</span>}
-              <span className="max-w-[140px] truncate">{profile?.riotName ? `${profile.riotName}#${profile.riotTag}` : user ? profile?.displayName || "Agent" : "Sign in"}</span>
+    <ThemeContext.Provider value={{ agent, choose }}>
+      <div className="flex min-h-dvh flex-col" style={themeStyle(theme)}>
+        <header className="mast">
+          <div className="frame flex items-center justify-between gap-3">
+            <Link href="/" className="wordmark" aria-label="Valo Instant">
+              <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden>
+                <path d="M0 2h12l6 19L32 2h13L18 38h-6zm31 23L48 2 35 38H21z" />
+              </svg>
+              <span>
+                VALO<span className="text-val">INSTANT</span>
+              </span>
             </Link>
+            <nav className="desktop-tabs" aria-label="Primary">
+              {nav}
+            </nav>
+            <div className="flex items-center gap-3">
+              <SearchButton />
+              <Link href="/profile" className="account-link">
+                {profile?.playerCardUrl || user?.photoURL ? (
+                  <img
+                    src={profile?.playerCardUrl || user?.photoURL || ""}
+                    alt=""
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
+                ) : (
+                  <UserRound size={17} strokeWidth={2.6} />
+                )}
+                <span className="max-w-[106px] truncate">
+                  {profile?.riotName || (user ? profile?.displayName || "Agent" : "Sign in")}
+                </span>
+              </Link>
+            </div>
           </div>
-        </div>
-      </header>
-      <main className="flex-1 px-4 pb-28 pt-4 md:pb-10">{children}</main>
-      <footer className="hidden px-4 pb-8 text-xs text-fg-3 md:block">
-        VALO INSTANT v2 by SRIHARI · game data from valorant-api.com · Not affiliated with Riot Games. VALORANT and all related assets are trademarks of Riot Games, Inc.
-      </footer>
-      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-ink/90 backdrop-blur-md md:hidden" style={{ paddingBottom: "var(--sab)" }}>
-        <ul className="grid grid-cols-6">
-          {TABS.map((t) => {
-            const on = t.match(path);
-            return (
-              <li key={t.href}>
-                <Link href={t.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-semibold tracking-tight text-fg-3", on && "text-val")} aria-current={on ? "page" : undefined}>
-                  <t.icon size={22} strokeWidth={on ? 2.4 : 1.8} />
-                  {t.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    </div>
+        </header>
+        <main className={party ? "flex-1" : "frame flex-1 py-7 md:py-11"}>{children}</main>
+        <footer className="site-foot frame">
+          <div className="flex flex-wrap items-center gap-5 font-bold text-fg-2">
+            <Link href="/">VALO INSTANT</Link>
+            <Link href="/party/how-to">How to play</Link>
+            <Link href="/wiki/trainer">Aim trainer</Link>
+            <Link href="/wiki/ranks">Ranks</Link>
+            <Link href="/profile">Profile</Link>
+          </div>
+          <p className="mt-4">
+            By SRIHARI · Game data from valorant-api.com · Not affiliated with Riot Games. VALORANT and all related
+            assets are trademarks of Riot Games, Inc.
+          </p>
+        </footer>
+        <nav aria-label="Mobile" className="mobile-tabs">
+          {nav}
+        </nav>
+      </div>
+    </ThemeContext.Provider>
   );
 }

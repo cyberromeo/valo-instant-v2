@@ -1,5 +1,5 @@
 // Static rank table (tier numbers match valorant-api competitivetiers of the current episode).
-const ICON = (t: number) => `https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/${t}/smallicon.png`;
+const ICON = (t: number) => `/ranks/${t}.png`;
 const mk = (tier: number, name: string, color: string) => ({ tier, name, color, icon: ICON(tier) });
 export const RANKS = [
   mk(0, "Unranked", "#9aa0ad"),

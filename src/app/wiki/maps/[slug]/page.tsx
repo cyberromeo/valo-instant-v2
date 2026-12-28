@@ -28,8 +28,8 @@ export default async function MapPage({ params }: { params: Promise<{ slug: stri
       <section className="card relative overflow-hidden">
         <Pic src={m.splash} alt="" sizes="(min-width: 1152px) 1152px, 100vw" priority className="object-cover opacity-50" />
         <div className="relative bg-gradient-to-t from-ink via-ink/70 to-transparent p-5 pt-28 md:p-8 md:pt-40">
-          <p className="kicker mb-1">{m.competitive ? "COMPETITIVE POOL" : "MODE MAP"} · {m.coordinates || "Classified"}</p>
-          <h1 className="font-display text-5xl uppercase leading-[.9] sm:text-7xl">{m.displayName}</h1>
+          <p className="kicker mb-1">{m.competitive ? "COMPETITIVE MAP" : "MODE MAP"} · {m.coordinates || "Classified"}</p>
+          <h1 className="h1">{m.displayName}</h1>
           {m.tacticalDescription && <p className="mt-2 text-sm font-semibold text-teal">{m.tacticalDescription}</p>}
           {m.narrativeDescription && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fg-2">{m.narrativeDescription}</p>}
         </div>

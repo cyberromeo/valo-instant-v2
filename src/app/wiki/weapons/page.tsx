@@ -23,10 +23,10 @@ export default async function WeaponsPage() {
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {g.items.map((w) => (
               <li key={w.uuid}>
-                <Link href={`/wiki/weapons/${w.slug}`} className="card group flex h-full flex-col gap-2 p-3 hover:border-line-2">
-                  <div className="flex h-20 items-center justify-center"><Img src={w.displayIcon} alt={w.displayName} className="max-h-16 w-auto object-contain transition group-hover:scale-105" /></div>
+                <Link href={`/wiki/weapons/${w.slug}`} className="card group flex h-full flex-col gap-4 p-3 hover:border-line-2">
+                  <div className="flex h-28 items-center justify-center rounded-xl bg-gradient-to-tr from-val/30 to-ink-3 p-4 md:h-40"><Img src={w.displayIcon} alt={w.displayName} className="max-h-16 w-auto -rotate-12 object-contain drop-shadow-xl transition group-hover:scale-105" /></div>
                   <div className="mt-auto">
-                    <p className="font-display text-xl uppercase leading-none">{w.displayName}</p>
+                    <p className="h2 mb-1">{w.displayName}</p>
                     <p className="text-xs text-fg-2">{w.shopData ? `${num(w.shopData.cost)} credits` : "Free"}{w.weaponStats ? ` · ${w.weaponStats.fireRate} rounds/s` : ""} · {w.skins.length} skins</p>
                   </div>
                 </Link>

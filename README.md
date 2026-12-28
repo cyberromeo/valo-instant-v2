@@ -2,6 +2,12 @@
 
 Find a Valorant party in seconds, and read the whole game. A complete rebuild of [valo-instant](https://github.com/cyberromeo/valo-instant) on **Next.js + TypeScript + Tailwind + Firebase**, with every feature of [ValWiki](https://cyberromeo.github.io/valwiki/) folded in. By **SRIHARI**.
 
+## Party finder first
+
+Both `/` and `/party` open the LFG board. Create a party, pick an open seat, or use Join party to take an unrestricted seat first. Region, mode, server, rank, requested agent and mic controls filter the board.
+
+Use the arrows or the agent name on the banner to change themes. Clove is the default. The selection is saved in this browser. Each agent detail page temporarily uses that agent’s own accent. The palette lives in `src/lib/agent-theme.ts`. The bundled agent roster, portraits, ability art and rank badges come from valorant-api.com. Update `src/data/agents.json`, `public/agents` and the palette together when adding a theme. The wiki still requests live game data.
+
 ## Features
 
 **Party finder** (was Appwrite, now Firestore with live listeners)
@@ -37,18 +43,40 @@ Find a Valorant party in seconds, and read the whole game. A complete rebuild of
 
 ## Run it
 
+Use Node.js 22 or newer.
+
 ```sh
-npm install
+npm ci
 cp .env.example .env.local   # fill in the Firebase web config
 npm run dev
 ```
 
-Without a Firebase config the app still runs: the wiki, status and news work, and the party finder shows sample parties with a "database not connected" notice.
+Without a Firebase config the app still runs: the wiki, status and news work, and the party finder runs in demo mode. Creating, joining and leaving sample parties only affects the current page. Refreshing resets the demo. Sample codes do not work in Valorant.
+
+### PC rank verification
+
+1. Configure Firebase web settings, enable email/password or Google authentication and create a Firestore database. Deploy the updated Firestore rules before accepting rank checks.
+2. Set `HENRIK_API_KEY` on the server. Give the Firebase Admin SDK access to the same project via Application Default Credentials or a server secret named `FIREBASE_SERVICE_ACCOUNT_JSON`. Never expose either secret under `NEXT_PUBLIC_`.
+3. Sign in, open Profile, enter your Riot ID and choose **Verify PC rank**. Without a HenrikDev key, signed-in users can save a manual rank.
+
+The server checks the Firebase ID token, resolves the region and PUUID through HenrikDev v1 account lookup, then calls `/valorant/v3/mmr/{region}/pc/{name}/{tag}`. It compares PUUIDs and reads the current tier, RR and Elo. Errors leave the existing profile unchanged. The badge records the rank for the supplied Riot ID at the time of the check. It does not prove who owns that ID. Editing rank or region clears verification. Existing parties retain their original host rank snapshot.
+
+Profile documents are owner-readable. The rules restrict verified rank writes to the server and check any verified host snapshot against the profile. Older profiles need a fresh check to display the new badge.
+
+### Checks
+
+```sh
+npm test
+npm run lint
+npm run build
+# Optional, requires Firebase CLI and a compatible JDK. Uses a demo project and mocked HenrikDev responses.
+firebase emulators:exec --project demo-valo --only auth,firestore "node --import tsx --conditions=react-server --test tests/firebase.integration.ts"
+```
 
 ### Local Firebase emulator
 
 ```sh
-npm run emulators            # needs Java 21+ and firebase-tools
+npm run emulators            # requires firebase-tools and a compatible JDK
 NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true npm run dev
 ```
 

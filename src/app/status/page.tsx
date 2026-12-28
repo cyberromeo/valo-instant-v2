@@ -14,17 +14,17 @@ export default async function StatusPage() {
   return (
     <>
       <PageHead kicker={`LIVE · PATCH ${version.version.split(".").slice(0, 2).join(".")}`} title="Server status" sub="Riot's own status feed for every Valorant region, refreshed every couple of minutes." right={<Link href="/news" className="btn-ghost">Esports news</Link>} />
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-5 md:grid-cols-2">
         {STATUS_REGIONS.map((r, i) => {
           const s = regions[i];
           const incidents = s?.incidents || [];
           const maint = s?.maintenances || [];
           const ok = incidents.length === 0;
           return (
-            <li key={r} className="card p-4">
-              <div className="flex items-center gap-3">
+            <li key={r} className="card p-5 md:p-6">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className={`h-3 w-3 rounded-full ${!s ? "bg-fg-3" : ok ? "bg-teal animate-pulseDot" : "bg-val"}`} aria-hidden />
-                <p className="font-display text-2xl uppercase leading-none">{NAMES[r]}</p>
+                <p className="h2 text-xl">{NAMES[r]}</p>
                 <span className="ml-auto text-xs font-semibold text-fg-2">{!s ? "No data" : ok ? "All systems normal" : `${incidents.length} incident${incidents.length > 1 ? "s" : ""}`}</span>
               </div>
               {incidents.map((e) => (

@@ -16,7 +16,7 @@ export default function CrosshairsPage() {
       <PageHead
         kicker={`${CROSSHAIRS.length} CODES · ${pros} PROS`}
         title="Crosshairs"
-        sub={`Pro players' current crosshairs plus classic and fun styles. Every preview is drawn from the code itself, and every code was checked on ${fmtDate(CHECKED_ON)}. Copy one, then in game go to Settings → Crosshair → Import.`}
+        sub={`Copy a code and import it in Settings → Crosshair. Codes checked ${fmtDate(CHECKED_ON)}.`}
         right={<Link href="/crosshairs/build" className="btn-primary hidden shrink-0 sm:inline-flex"><SlidersHorizontal size={16} /> Build your own</Link>}
       />
       <Link href="/crosshairs/build" className="btn-primary mb-4 w-full sm:hidden"><SlidersHorizontal size={16} /> Build your own</Link>

@@ -22,6 +22,7 @@ export interface Lobby {
   hostId: string;
   hostName: string;
   hostAvatarUrl?: string | null;
+  hostRankCheckedAt?: number | null;
   hostRankTier: number;         // 0 = unranked
   micRequired: boolean;
   minRank: number;
@@ -51,6 +52,9 @@ export interface Profile {
   rankIconUrl?: string | null;
   accountLevel?: number | null;
   playerCardUrl?: string | null;
+  rr?: number | null;
+  elo?: number | null;
+  rankCheckedAt?: number | null;
   rankVerified: boolean;        // true when it came from a live lookup, false when self-set
   updatedAt: number;
 }

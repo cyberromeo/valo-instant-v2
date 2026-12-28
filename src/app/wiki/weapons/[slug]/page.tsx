@@ -38,11 +38,11 @@ export default async function WeaponPage({ params, searchParams }: { params: Pro
   return (
     <article className="animate-rise">
       <Link href="/wiki/weapons" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-fg-2 hover:text-fg"><ArrowLeft size={14} /> Arsenal</Link>
-      <section className="card grid gap-5 p-5 md:grid-cols-2 md:p-8">
+      <section className="card grid gap-6 p-5 md:grid-cols-2 md:p-8 [&>*]:min-w-0">
         <div>
           <p className="kicker mb-1">{w.cat} · {w.shopData ? `${num(w.shopData.cost)} credits` : "Free"}</p>
-          <h1 className="font-display text-5xl uppercase leading-[.9] sm:text-7xl">{w.displayName}</h1>
-          <div className="my-5 flex h-28 items-center"><Img src={w.displayIcon} alt="" className="max-h-28 w-auto object-contain" eager /></div>
+          <h1 className="h1">{w.displayName}</h1>
+          <div className="my-5 flex h-44 items-center justify-center rounded-2xl bg-gradient-to-tr from-val/30 to-ink-3 p-4"><Img src={w.displayIcon} alt="" className="max-h-28 w-auto -rotate-12 object-contain" eager /></div>
           {s && (
             <div className="grid gap-3">
               <Stat label="Fire rate" value={`${s.fireRate} / s`} pct={(s.fireRate / 16) * 100} />

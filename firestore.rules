@@ -4,10 +4,18 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function checkedHost(d) {
+      let p = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return p.rankVerified == true && p.rankCheckedAt is int
+        && p.rankCheckedAt == d.hostRankCheckedAt
+        && d.hostRankTier == p.rankTier && d.platform == 'pc'
+        && d.hostName == p.riotName + '#' + p.riotTag;
+    }
     function validLobby(d) {
       return d.region is string && d.region.size() <= 8
         && d.mode is string && d.mode in ['competitive','premier','unrated','swiftplay','spikerush','deathmatch']
         && d.hostId == request.auth.uid
+        && (d.get('hostRankCheckedAt', null) == null || checkedHost(d))
         && d.hostName is string && d.hostName.size() <= 40
         && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 10
         && d.memberIds is list && d.memberIds.size() <= 10
@@ -25,6 +33,8 @@ service cloud.firestore {
       allow delete: if isMe(resource.data.hostId);
       allow update: if signedIn()
         && request.resource.data.hostId == resource.data.hostId
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['hostRankCheckedAt', 'hostName', 'hostRankTier', 'platform'])
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.region == resource.data.region
         && request.resource.data.mode == resource.data.mode
@@ -33,12 +43,24 @@ service cloud.firestore {
             || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['slots','memberIds','memberCount','status']));
     }
 
-    // Profiles: public read (names, ranks, cards show on lobby cards), owner-only write.
+    // Lobbies carry the public snapshot. Keep account details private.
     match /users/{uid} {
-      allow read: if true;
-      allow create, update: if isMe(uid) && request.resource.data.uid == uid
+      allow read: if isMe(uid);
+      function validProfile() {
+        return isMe(uid) && request.resource.data.uid == uid
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 40
         && request.resource.data.rankTier is int && request.resource.data.rankTier >= 0 && request.resource.data.rankTier <= 27;
+      }
+      // Only the Admin SDK can issue a rank check. Manual changes must remove it.
+      function manual() {
+        return request.resource.data.rankVerified == false
+          && request.resource.data.get('rankCheckedAt', null) == null;
+      }
+      allow create: if validProfile() && manual();
+      allow update: if validProfile() && (manual() ||
+        (resource.data.rankVerified == true &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['displayName', 'photoURL', 'email', 'updatedAt'])));
       allow delete: if isMe(uid);
     }
   }

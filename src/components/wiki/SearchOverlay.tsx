@@ -22,9 +22,8 @@ export function SearchButton() {
   }, []);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="btn-ghost h-9 px-3" aria-label="Search" onMouseEnter={() => loadIndex()}>
-        <Search size={16} /> <span className="hidden sm:inline">Search</span>
-        <kbd className="hidden rounded border border-line px-1 font-mono text-[10px] text-fg-3 lg:inline">⌘K</kbd>
+      <button type="button" onClick={() => setOpen(true)} className="search-trigger" aria-label="Search" onMouseEnter={() => loadIndex()}>
+        <Search size={19} strokeWidth={2.5} />
       </button>
       {open && <SearchOverlay onClose={() => setOpen(false)} />}
     </>

@@ -1,23 +1,116 @@
-import Link from "next/link";
-import { Pic } from "@/components/ui/Pic";
+"use client";
+import { useContext, useRef } from "react";
+import { ArrowDown, ChevronLeft, ChevronRight, Plus, X, LayoutGrid } from "lucide-react";
+import { ThemeContext } from "./Shell";
+import { accents, themeStyle } from "@/lib/agent-theme";
+import { slug } from "@/lib/utils";
+import type { AgentLite } from "../party/types";
 
-export function HomeHero({ agent, patch, act, daysLeft }: { agent: { name: string; role: string; portrait: string | null; slug: string; colors: string[] }; patch: string; act: string; daysLeft: number }) {
-  const c = (k: number) => `#${agent.colors?.[k]?.slice(0, 6) || "1f232c"}`;
+const order = Object.keys(accents);
+
+export function HomeHero({ agents, onCreate }: { agents: AgentLite[]; onCreate: () => void }) {
+  const { agent, choose } = useContext(ThemeContext);
+  const current = agents.find((a) => slug(a.name) === agent)!;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const move = (n: number) => choose(order[(order.indexOf(agent) + n + order.length) % order.length]);
+
   return (
-    <section className="card relative overflow-hidden" style={{ background: `linear-gradient(120deg, ${c(0)}55, ${c(1)}22 45%, #0a0b0f 95%)` }}>
-      <div className="relative grid min-h-[300px] grid-cols-[1fr_140px] gap-2 p-5 sm:grid-cols-[1fr_260px] sm:p-8">
-        <div className="z-10 flex flex-col justify-end">
-          <p className="kicker mb-2">PATCH {patch}{act ? ` · ${act.toUpperCase()}` : ""}</p>
-          <h1 className="font-display text-5xl uppercase leading-[.9] sm:text-7xl">Valo <span className="text-val">Instant</span></h1>
-          <p className="mt-3 max-w-md text-sm text-fg-2">Find a Valorant party in seconds, and read the whole game: agents, weapons, {" "}skins, maps with callouts, ranks and more.</p>
-          {daysLeft > 0 && <p className="mt-2 text-xs font-semibold text-teal">{daysLeft} day{daysLeft === 1 ? "" : "s"} left in the act</p>}
-          <div className="mt-4 flex flex-wrap gap-2"><Link href="/party" className="btn-primary">Find a party</Link><Link href="/wiki" className="btn-ghost">Open the wiki</Link></div>
+    <section className="poster">
+      <div className="frame">
+        <div className="poster-graphics" aria-hidden>
+          <div className="nameprint" style={{ fontSize: `${Math.min(1, 5.5 / current.name.length) * 100}em` }}>
+            {current.name}
+          </div>
+          <span className="streaks" />
+          <span className="speed-check" />
+          <img
+            key={agent}
+            className={`poster-art art-${agent}`}
+            src={`/agents/${agent}.webp`}
+            alt=""
+            fetchPriority="high"
+          />
+          <svg className="sparkles" viewBox="0 0 130 150" fill="currentColor">
+            <path d="M58 14Q49 73 92 81Q46 81 27 143Q36 87 0 79Q39 77 58 14Z" />
+            <path d="M113 0Q106 37 130 39Q102 42 95 76Q99 42 76 39Q98 35 113 0Z" />
+          </svg>
         </div>
-        <Link href={`/wiki/agents/${agent.slug}`} className="relative -mb-5 -mr-5 sm:-mb-8 sm:-mr-8" aria-label={`Featured agent ${agent.name}`}>
-          <Pic src={agent.portrait} alt="" sizes="(min-width: 640px) 260px, 140px" priority className="object-cover object-top sm:object-contain sm:object-bottom" />
-          <span className="absolute bottom-6 right-6 rounded-full bg-ink/80 px-2 py-1 font-mono text-[10px] uppercase text-fg-2 sm:bottom-10 sm:right-10">{agent.name} · {agent.role}</span>
-        </Link>
+        <div className="poster-copy">
+          <div className="poster-label">
+            <span className="checker" />
+            Valorant LFG
+          </div>
+          <h1>
+            Find your
+            <br />
+            <span>
+              Squad<span className="bang">!</span>
+            </span>
+          </h1>
+          <div className="poster-actions">
+            <button type="button" onClick={onCreate}>
+              <Plus size={21} strokeWidth={3.2} />
+              Create party
+            </button>
+            <a href="#parties">
+              Browse parties <ArrowDown size={18} strokeWidth={3} />
+            </a>
+          </div>
+        </div>
+        <div className="agent-switcher">
+          <button aria-label="Previous agent theme" onClick={() => move(-1)}>
+            <ChevronLeft />
+          </button>
+          <button
+            className="theme-picker"
+            aria-label={`Choose agent theme, current agent ${current.name}`}
+            onClick={() => dialog.current?.showModal()}
+          >
+            <img src={current.roleIcon} alt="" />
+            <span aria-live="polite">{current.name}</span>
+            <LayoutGrid size={15} />
+          </button>
+          <button aria-label="Next agent theme" onClick={() => move(1)}>
+            <ChevronRight />
+          </button>
+        </div>
       </div>
+      <dialog
+        className="theme-dialog"
+        ref={dialog}
+        aria-labelledby="picker-title"
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <div className="p-5">
+          <div className="mb-5 flex items-center justify-between">
+            <h2 id="picker-title" className="h2">
+              Choose agent theme
+            </h2>
+            <button aria-label="Close" className="btn-ghost p-2" onClick={() => dialog.current?.close()}>
+              <X size={18} />
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {agents.map((a) => (
+              <button
+                key={a.id}
+                style={themeStyle(slug(a.name))}
+                aria-pressed={current.id === a.id}
+                className="overflow-hidden rounded-xl bg-ink-3 text-xs font-bold hover:ring-2 hover:ring-val aria-pressed:ring-2 aria-pressed:ring-white"
+                onClick={() => {
+                  choose(slug(a.name));
+                  dialog.current?.close();
+                }}
+              >
+                <img className="aspect-square w-full bg-val" src={a.icon} alt="" />
+                <span className="block py-1.5">{a.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </dialog>
     </section>
   );
 }
