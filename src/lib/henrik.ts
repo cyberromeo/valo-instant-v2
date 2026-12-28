@@ -14,7 +14,7 @@ export class LookupError extends Error {
   }
 }
 
-async function request<T>(path: string, missing: string): Promise<T> {
+export async function request<T>(path: string, missing: string): Promise<T> {
   const key = process.env.HENRIK_API_KEY?.trim();
   if (!key) throw new LookupError(503, "Live rank lookup is unavailable.");
   const response = await fetch(BASE + path, {
@@ -34,7 +34,7 @@ async function request<T>(path: string, missing: string): Promise<T> {
   return body.data;
 }
 
-interface Account {
+export interface Account {
   puuid: string;
   region: string;
   account_level: number;
@@ -42,9 +42,10 @@ interface Account {
   tag: string;
   card?: { small?: string };
 }
-interface MmrV3 {
+export interface MmrV3 {
+  peak?: { tier?: { id: number } };
   account: { puuid: string };
-  current: { tier: { id: number; name: string }; rr: number | null; elo: number | null };
+  current: { last_change?: number; tier: { id: number; name: string }; rr: number | null; elo: number | null };
 }
 
 export function parseRiotId(input: unknown) {
@@ -58,13 +59,17 @@ export function parseRiotId(input: unknown) {
 }
 
 // The party finder is PC-only. Resolve the shard from the account, never from a client-supplied URL.
-export async function verifyRank({ gameName, tagLine }: ReturnType<typeof parseRiotId>) {
+export async function resolvePlayer({ gameName, tagLine }: ReturnType<typeof parseRiotId>) {
   const id = encodeURIComponent(gameName) + "/" + encodeURIComponent(tagLine);
   const account = await request<Account>("/v1/account/" + id, "Riot ID not found. Check the spelling.");
   const region = typeof account.region === "string" ? account.region.toUpperCase() : "";
   if (!isRegion(region) || !account.puuid || !account.name || !account.tag) {
     throw new LookupError(502, "The account response was incomplete.");
   }
+  return { id, region, account };
+}
+
+export async function playerMMR({ id, region, account }: Awaited<ReturnType<typeof resolvePlayer>>) {
   const mmr = await request<MmrV3>(
     `/v3/mmr/${region.toLowerCase()}/pc/${id}`,
     "No PC rank data found for this account.",
@@ -74,6 +79,13 @@ export async function verifyRank({ gameName, tagLine }: ReturnType<typeof parseR
   if (!rank || mmr.account?.puuid !== account.puuid) {
     throw new LookupError(502, "Could not confirm the current PC rank. Try again later.");
   }
+  return { rank, current, peak: mmr.peak?.tier?.id ?? null };
+}
+
+export async function verifyRank(id: ReturnType<typeof parseRiotId>) {
+  const player = await resolvePlayer(id);
+  const { account, region } = player;
+  const { rank, current } = await playerMMR(player);
   return {
     riotName: account.name,
     riotTag: account.tag,

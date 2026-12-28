@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { ThemeContext } from "../shell/Shell";
+import { modeIcons } from "./modes";
+import { useContext, useEffect, useState } from "react";
 import { Lock, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { VALORANT_REGIONS, REGION_KEYS, type RegionKey } from "@/lib/constants";
@@ -25,6 +27,7 @@ export function CreateLobbyModal({
   onClose: () => void;
   onCreate: (data: Parameters<typeof lobbies.create>[0]) => Promise<void>;
 }) {
+  const { agent } = useContext(ThemeContext);
   const { user, profile, ready } = useAuth();
   const [mode, setMode] = useState<Mode>("competitive");
   const [region, setRegion] = useState<RegionKey>(initialRegion);
@@ -89,6 +92,7 @@ export function CreateLobbyModal({
         mode,
         hostId: user?.uid ?? "local",
         hostName: name,
+        hostAgent: agent,
         hostAvatarUrl: profile?.playerCardUrl || user?.photoURL || null,
         hostRankTier: profile?.rankTier || 0,
         hostRankCheckedAt: profile?.rankVerified ? (profile.rankCheckedAt ?? null) : null,
@@ -131,9 +135,10 @@ export function CreateLobbyModal({
         onClick={(e) => e.stopPropagation()}
         className="card max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-b-none sm:rounded-2xl animate-rise"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-ink-2/95 px-5 py-3 backdrop-blur">
+        <div className="new-party-head sticky top-0 z-10 flex items-center justify-between border-b border-line bg-ink-2/95 px-5 py-3 backdrop-blur">
           <div>
-            <p className="kicker">NEW PARTY</p>
+            <img src={`/agents/${agent}-icon.webp`} alt="" />
+            <p className="kicker">PARTY FINDER</p>
             <h2 className="h2 text-xl">Create a party</h2>
           </div>
           <button
@@ -154,19 +159,22 @@ export function CreateLobbyModal({
           <div>
             <span className="label">Game mode</span>
             <div className="grid grid-cols-3 gap-2">
-              {MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMode(m.id)}
-                  className={cn(
-                    "rounded-xl border border-line bg-ink-3 px-1 py-2.5 text-xs font-bold sm:text-sm",
-                    mode === m.id && "border-val bg-val text-ink",
-                  )}
-                >
-                  {m.label}
-                </button>
-              ))}
+              {MODES.map((m) => {
+                const ModeIcon = modeIcons[m.id];
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMode(m.id)}
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-xl border border-line bg-ink-3 px-1 py-2.5 text-xs font-bold sm:text-sm",
+                      mode === m.id && "border-val bg-val text-ink",
+                    )}
+                  >
+                    <ModeIcon size={17} /> {m.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

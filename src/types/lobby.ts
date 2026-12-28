@@ -21,6 +21,7 @@ export interface Lobby {
   mode: Mode;
   hostId: string;
   hostName: string;
+  hostAgent?: string;
   hostAvatarUrl?: string | null;
   hostRankCheckedAt?: number | null;
   hostRankTier: number;         // 0 = unranked

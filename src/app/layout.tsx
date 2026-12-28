@@ -3,6 +3,7 @@ import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import "./poster.css";
+import "./lobbies.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Shell } from "@/components/shell/Shell";
 

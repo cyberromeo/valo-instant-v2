@@ -6,7 +6,7 @@ Find a Valorant party in seconds, and read the whole game. A complete rebuild of
 
 Both `/` and `/party` open the LFG board. Create a party, pick an open seat, or use Join party to take an unrestricted seat first. Region, mode, server, rank, requested agent and mic controls filter the board.
 
-Use the arrows or the agent name on the banner to change themes. Clove is the default. The selection is saved in this browser. Each agent detail page temporarily uses that agent’s own accent. The palette lives in `src/lib/agent-theme.ts`. The bundled agent roster, portraits, ability art and rank badges come from valorant-api.com. Update `src/data/agents.json`, `public/agents` and the palette together when adding a theme. The wiki still requests live game data.
+Use the arrows, portraits or grid on the banner to change themes. Select **Agents** to browse the full roster at `/wiki/agents`, search by ability, filter by role and apply a theme. New party cards pick up the host’s theme. Clove is the default. The selection is saved in this browser. Each agent detail page temporarily uses that agent’s own accent. The palette lives in `src/lib/agent-theme.ts`. The bundled agent roster, portraits, ability art and rank badges come from valorant-api.com. Update `src/data/agents.json`, `public/agents` and the palette together when adding a theme. The wiki still requests live game data.
 
 ## Features
 
@@ -53,13 +53,22 @@ npm run dev
 
 Without a Firebase config the app still runs: the wiki, status and news work, and the party finder runs in demo mode. Creating, joining and leaving sample parties only affects the current page. Refreshing resets the demo. Sample codes do not work in Valorant.
 
+### Player profiles
+
+`/profile` has Overview, Matches and Premier tabs. Signed-out visitors see a labeled example. Sign in to search a Riot ID or choose **Account** to link your own. A party host’s Riot ID links to the same view. Searching never updates the linked account.
+
+The authenticated `POST /api/riot/profile` endpoint uses HenrikDev v1 account, v3 PC MMR, v4 competitive matches and v2 Premier by player. It never sends raw player UUIDs or complete match payloads to the browser. A missing team or a match history outage leaves the remaining sections usable. The Premier endpoint provides member IDs. Names come from the player and teammates in the latest matches.
+
+The sample includes completed games among the last ten competitive results. ACS and ADR use the total rounds played. Headshot percentage uses hits, K/D uses total kills and deaths, and wins are divided by all completed games, including draws.
+
 ### PC rank verification
 
 1. Configure Firebase web settings, enable email/password or Google authentication and create a Firestore database. Deploy the updated Firestore rules before accepting rank checks.
 2. Set `HENRIK_API_KEY` on the server. Give the Firebase Admin SDK access to the same project via Application Default Credentials or a server secret named `FIREBASE_SERVICE_ACCOUNT_JSON`. Never expose either secret under `NEXT_PUBLIC_`.
-3. Sign in, open Profile, enter your Riot ID and choose **Verify PC rank**. Without a HenrikDev key, signed-in users can save a manual rank.
+3. On Vercel, set both secrets for Production and redeploy. The service account accepts original JSON, a quoted JSON string or base64 JSON. Alternatively, set `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` together. The service account needs Firestore write access in the project specified by `NEXT_PUBLIC_FIREBASE_PROJECT_ID`. The web key must allow Firebase Authentication’s Identity Toolkit API. Only the rank write needs Admin credentials.
+4. Sign in, open Profile → Account, enter your Riot ID and choose **Verify PC rank**. Without a HenrikDev key, signed-in users can save a manual rank.
 
-The server checks the Firebase ID token, resolves the region and PUUID through HenrikDev v1 account lookup, then calls `/valorant/v3/mmr/{region}/pc/{name}/{tag}`. It compares PUUIDs and reads the current tier, RR and Elo. Errors leave the existing profile unchanged. The badge records the rank for the supplied Riot ID at the time of the check. It does not prove who owns that ID. Editing rank or region clears verification. Existing parties retain their original host rank snapshot.
+The server checks the Firebase ID token with Firebase Authentication’s accounts:lookup endpoint, resolves the region and PUUID through HenrikDev v1 account lookup, then calls `/valorant/v3/mmr/{region}/pc/{name}/{tag}`. It compares PUUIDs and reads the current tier, RR and Elo. Errors leave the existing profile unchanged. The badge records the rank for the supplied Riot ID at the time of the check. It does not prove who owns that ID. Editing rank or region clears verification. Existing parties retain their original host rank snapshot.
 
 Profile documents are owner-readable. The rules restrict verified rank writes to the server and check any verified host snapshot against the profile. Older profiles need a fresh check to display the new badge.
 
@@ -92,7 +101,7 @@ firebase deploy --only firestore:rules,firestore:indexes
 - [valorant-api.com](https://valorant-api.com) — agents, maps, weapons, skins, tiers, game modes, cards, buddies, sprays, titles, currencies, content tiers, seasons, version, bundles, level borders.
 - Riot public status feed — `valorant.secure.dyn.riotcdn.net/channels/public/x/status/{region}.json`.
 - [vlr.gg RSS](https://www.vlr.gg/rss) — esports news.
-- [HenrikDev](https://docs.henrikdev.xyz) (optional, key required) — Riot ID account and rank.
+- [HenrikDev](https://docs.henrikdev.xyz) (optional, key required) — Riot ID, PC rank, competitive matches and Premier team.
 
 ---
 Not affiliated with Riot Games. VALORANT and all related assets are trademarks of Riot Games, Inc.

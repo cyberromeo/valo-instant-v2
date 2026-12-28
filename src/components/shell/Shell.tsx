@@ -2,7 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useEffect, useState } from "react";
-import { BookOpen, Crosshair, Radio, UserRound, UsersRound, Newspaper } from "lucide-react";
+import {
+  BookOpen,
+  Crosshair,
+  Radio,
+  UserRound,
+  UsersRound,
+  Newspaper,
+  ScanFace,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import { SearchButton } from "@/components/wiki/SearchOverlay";
 import { useAuth } from "@/contexts/AuthContext";
 import { accents, themeStyle } from "@/lib/agent-theme";
@@ -13,6 +22,8 @@ export const ThemeContext = createContext<{ agent: string; choose: (slug: string
 });
 const tabs = [
   { href: "/", label: "Party Finder", icon: UsersRound },
+  { href: "/profile", label: "Profile", icon: ChartNoAxesCombined },
+  { href: "/wiki/agents", label: "Agents", icon: ScanFace },
   { href: "/wiki", label: "Wiki", icon: BookOpen },
   { href: "/crosshairs", label: "Crosshairs", icon: Crosshair },
   { href: "/news", label: "News", icon: Newspaper },
@@ -42,10 +53,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
       key={href}
       href={href}
       aria-current={
-        (href === "/" ? party || path.startsWith("/party/") : path.startsWith(href)) ? "page" : undefined
+        (
+          href === "/"
+            ? party || path.startsWith("/party/")
+            : href === "/wiki"
+              ? path.startsWith(href) && !path.startsWith("/wiki/agents")
+              : path.startsWith(href)
+        )
+          ? "page"
+          : undefined
       }
     >
-      <Icon size={17} strokeWidth={2.5} />
+      <Icon size={18} strokeWidth={2.5} />
       {label}
     </Link>
   ));
@@ -84,7 +103,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className={party ? "flex-1" : "frame flex-1 py-7 md:py-11"}>{children}</main>
+        <main className={party || path === "/wiki/agents" ? "flex-1" : "frame flex-1 py-7 md:py-11"}>
+          {children}
+        </main>
         <footer className="site-foot frame">
           <div className="flex flex-wrap items-center gap-5 font-bold text-fg-2">
             <Link href="/">VALO INSTANT</Link>

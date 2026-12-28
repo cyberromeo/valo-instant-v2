@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import {
   BadgeCheck,
@@ -19,7 +20,7 @@ import { lobbies as lobbyDb } from "@/lib/db";
 import { rankByTier } from "@/lib/ranks";
 import { MODES, type Lobby } from "@/types/lobby";
 import { cn, timeAgo, slug } from "@/lib/utils";
-import { accents } from "@/lib/agent-theme";
+import { accents, themeStyle } from "@/lib/agent-theme";
 import { modeIcons } from "./modes";
 import { Icon } from "@/components/ui/Pic";
 import type { AgentLite } from "./types";
@@ -46,6 +47,12 @@ export function LobbyCard({
   const isHost = uid === lobby.hostId;
   const isMember = !!uid && (lobby.memberIds || []).includes(uid);
   const avatar = agents.find((a) => a.icon === lobby.hostAvatarUrl);
+  const cover =
+    lobby.hostAgent && Object.hasOwn(accents, lobby.hostAgent)
+      ? lobby.hostAgent
+      : avatar
+        ? slug(avatar.name)
+        : "clove";
   const ModeIcon = modeIcons[lobby.mode] || Swords;
   const mode = MODES.find((m) => m.id === lobby.mode);
   const host = rankByTier(lobby.hostRankTier);
@@ -113,7 +120,27 @@ export function LobbyCard({
   };
 
   return (
-    <article className={cn("card lobby flex h-full flex-col", isMember && "border-teal")}>
+    <article
+      className={cn("card lobby flex h-full flex-col", isMember && "border-teal")}
+      style={themeStyle(cover)}
+    >
+      <div className={cn("lobby-cover", lobby.mode)}>
+        <img className="lobby-art" src={`/agents/${cover}-icon.webp`} alt="" />
+        <div className="mode-tag">
+          <ModeIcon size={21} strokeWidth={2.6} />
+          {mode?.label || lobby.mode}
+        </div>
+        <div className="lobby-stats">
+          <span>
+            <MapPin size={14} />
+            {lobby.server}
+          </span>
+          <span>
+            {lobby.micRequired ? <Mic size={14} /> : <MicOff size={14} />}{" "}
+            {lobby.micRequired ? "Mic on" : "Optional"}
+          </span>
+        </div>
+      </div>
       <header className="flex items-center gap-3">
         <div className="lobby-avatar" style={{ backgroundColor: avatar && accents[slug(avatar.name)] }}>
           {lobby.hostAvatarUrl ? (
@@ -124,7 +151,13 @@ export function LobbyCard({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-extrabold tracking-tight" title={lobby.hostName}>
-            {lobby.hostName.split("#")[0]}
+            {lobby.hostName.includes("#") && ready ? (
+              <Link className="hover:text-val" href={"/profile?player=" + encodeURIComponent(lobby.hostName)}>
+                {lobby.hostName.split("#")[0]}
+              </Link>
+            ) : (
+              lobby.hostName.split("#")[0]
+            )}
             <span className="text-sm font-semibold text-fg-3">
               {lobby.hostName.includes("#") && "#" + lobby.hostName.split("#")[1]}
             </span>
@@ -142,25 +175,10 @@ export function LobbyCard({
             )}
           </p>
         </div>
-        <span className={cn("mode-tag", lobby.mode)}>
-          <ModeIcon size={13} />
-          {mode?.label || lobby.mode}
+        <span className="seat-count">
+          <UsersRound size={16} /> {lobby.memberCount}/{lobby.maxMembers}
         </span>
       </header>
-      <div className="lobby-stats">
-        <span>
-          <MapPin size={15} />
-          {lobby.server}
-        </span>
-        <span>
-          {lobby.micRequired ? <Mic size={15} /> : <MicOff size={15} />}{" "}
-          {lobby.micRequired ? "Mic on" : "Optional"}
-        </span>
-        <span className="ml-auto">
-          <UsersRound size={15} />
-          {lobby.memberCount}/{lobby.maxMembers}
-        </span>
-      </div>
       <ul className="grid grid-cols-5 gap-2" aria-label="Seats">
         {lobby.slots.map((s) => {
           const a = s.restriction?.type === "agent" ? agents.find((x) => x.id === s.restriction?.value) : null;

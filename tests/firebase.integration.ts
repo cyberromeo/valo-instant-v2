@@ -14,6 +14,7 @@ import {
 import { getApps, deleteApp as deleteAdmin } from "firebase-admin/app";
 import { NextRequest } from "next/server";
 import { POST } from "../src/app/api/riot/lookup/route";
+import { POST as getReport } from "../src/app/api/riot/profile/route";
 
 test("the server verifies a rank and the rules prevent forged profile and lobby badges", async () => {
   const { FIREBASE_AUTH_EMULATOR_HOST: authHost, FIRESTORE_EMULATOR_HOST: dbHost } = process.env;
@@ -42,11 +43,26 @@ test("the server verifies a rank and the rules prevent forged profile and lobby 
     const id = { name: "Player", tag: "NA1", puuid: "example" };
     globalThis.fetch = (url, init) => {
       if (!String(url).startsWith("https://api.henrikdev.xyz/")) return original(url, init);
+      if (String(url).includes("/premier/")) return Promise.resolve(Response.json({}, { status: 404 }));
+      if (String(url).includes("/matches/")) return Promise.resolve(Response.json({ status: 200, data: [] }));
       const data = String(url).includes("/account/")
         ? { ...id, region: "na" }
         : { account: id, current: { tier: { id: 12 }, rr: 71 } };
       return Promise.resolve(Response.json({ status: 200, data }));
     };
+    const report = await getReport(
+      new NextRequest("http://localhost/api/riot/profile", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + (await user.getIdToken()) },
+        body: JSON.stringify(id),
+      }),
+    );
+    assert.equal(report.status, 200);
+    const data = await report.json();
+    assert.equal(data.tier, 12);
+    assert.equal(data.premier, null);
+    assert.deepEqual(data.matches, []);
+    assert.equal((await getDoc(profile)).data()?.rankVerified, false);
     const result = await POST(
       new NextRequest("http://localhost/api/riot/lookup", {
         method: "POST",

@@ -1,6 +1,7 @@
 "use client";
 import { useContext, useRef } from "react";
 import { ArrowDown, ChevronLeft, ChevronRight, Plus, X, LayoutGrid } from "lucide-react";
+import { SquadMark, InkFlare, Sparks } from "./PosterInk";
 import { ThemeContext } from "./Shell";
 import { accents, themeStyle } from "@/lib/agent-theme";
 import { slug } from "@/lib/utils";
@@ -14,26 +15,23 @@ export function HomeHero({ agents, onCreate }: { agents: AgentLite[]; onCreate: 
   const dialog = useRef<HTMLDialogElement>(null);
   const move = (n: number) => choose(order[(order.indexOf(agent) + n + order.length) % order.length]);
 
+  const [left, right] = ["jett", "phoenix", "neon"].filter((a) => a !== agent);
+  const page = Math.floor(order.indexOf(agent) / 5) * 5;
   return (
     <section className="poster">
+      <div className="city" aria-hidden />
       <div className="frame">
         <div className="poster-graphics" aria-hidden>
-          <div className="nameprint" style={{ fontSize: `${Math.min(1, 5.5 / current.name.length) * 100}em` }}>
-            {current.name}
+          <span className="sunburst" />
+          <InkFlare />
+          <div className="lineup">
+            <img className="wing wing-left" src={`/agents/${left}.webp`} alt="" />
+            <img className="wing wing-right" src={`/agents/${right}.webp`} alt="" />
           </div>
-          <span className="streaks" />
-          <span className="speed-check" />
-          <img
-            key={agent}
-            className={`poster-art art-${agent}`}
-            src={`/agents/${agent}.webp`}
-            alt=""
-            fetchPriority="high"
-          />
-          <svg className="sparkles" viewBox="0 0 130 150" fill="currentColor">
-            <path d="M58 14Q49 73 92 81Q46 81 27 143Q36 87 0 79Q39 77 58 14Z" />
-            <path d="M113 0Q106 37 130 39Q102 42 95 76Q99 42 76 39Q98 35 113 0Z" />
-          </svg>
+          <div key={agent} className="headliner">
+            <img className={`poster-art art-${agent}`} src={`/agents/${agent}.webp`} alt="" fetchPriority="high" />
+          </div>
+          <Sparks />
         </div>
         <div className="poster-copy">
           <div className="poster-label">
@@ -41,15 +39,12 @@ export function HomeHero({ agents, onCreate }: { agents: AgentLite[]; onCreate: 
             Valorant LFG
           </div>
           <h1>
-            Find your
-            <br />
-            <span>
-              Squad<span className="bang">!</span>
-            </span>
+            Find your<span className="sr-only"> squad!</span>
+            <SquadMark />
           </h1>
           <div className="poster-actions">
             <button type="button" onClick={onCreate}>
-              <Plus size={21} strokeWidth={3.2} />
+              <Plus size={22} strokeWidth={3.2} />
               Create party
             </button>
             <a href="#parties">
@@ -57,18 +52,32 @@ export function HomeHero({ agents, onCreate }: { agents: AgentLite[]; onCreate: 
             </a>
           </div>
         </div>
-        <div className="agent-switcher">
+        <div className="agent-switcher" aria-label="Agent themes">
           <button aria-label="Previous agent theme" onClick={() => move(-1)}>
             <ChevronLeft />
           </button>
+          {order.slice(page, page + 5).map((key) => (
+            <button
+              className="portrait-key"
+              key={key}
+              style={themeStyle(key)}
+              title={agents.find((a) => slug(a.name) === key)?.name}
+              aria-pressed={agent === key}
+              aria-label={`Use ${key} theme`}
+              onClick={() => choose(key)}
+            >
+              <img alt="" src={`/agents/${key}-icon.webp`} />
+            </button>
+          ))}
           <button
             className="theme-picker"
             aria-label={`Choose agent theme, current agent ${current.name}`}
             onClick={() => dialog.current?.showModal()}
           >
-            <img src={current.roleIcon} alt="" />
-            <span aria-live="polite">{current.name}</span>
-            <LayoutGrid size={15} />
+            <LayoutGrid size={19} />
+            <span className="sr-only" aria-live="polite">
+              {current.name}
+            </span>
           </button>
           <button aria-label="Next agent theme" onClick={() => move(1)}>
             <ChevronRight />

@@ -261,17 +261,27 @@ export function PartyDashboard({ agents, roles }: { agents: AgentLite[]; roles: 
             Loading parties…
           </p>
         ) : filtered.length === 0 ? (
-          <div className="card flex flex-col items-center gap-4 p-10 text-center">
-            <p className="h2">No matching parties</p>
-            <p className="text-sm text-fg-2">Try another region or mode, or start your own party.</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button className="btn-ghost" onClick={reset}>
-                Clear filters
-              </button>
-              <button onClick={onCreate} className="btn-primary">
-                <Plus size={16} />
-                Create party
-              </button>
+          <div className="card empty-queue">
+            <div className="queue-art" aria-hidden>
+              <span>5V5</span>
+              <img alt="" src="/agents/jett.webp" />
+              <img alt="" src="/agents/raze.webp" />
+            </div>
+            <div className="relative flex flex-col items-start gap-4">
+              <span className="kicker">{VALORANT_REGIONS[region].name}</span>
+              <p className="h2">
+                {activeFilters || mode !== "all" ? "No matching parties" : "Start the first party"}
+              </p>
+              <p className="text-sm text-fg-2">Try another region or mode, or start your own party.</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button className="btn-ghost" onClick={reset}>
+                  Clear filters
+                </button>
+                <button onClick={onCreate} className="btn-primary">
+                  <Plus size={16} />
+                  Create party
+                </button>
+              </div>
             </div>
           </div>
         ) : (
